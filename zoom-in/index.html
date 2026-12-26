@@ -8,13 +8,14 @@
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231e8fff'/%3E%3Cpath d='M14 7v14M7 14h14' stroke='white' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Bebas+Neue&family=Montserrat:wght@800&family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <header>
   <a class="logo" href="./">Zoom <span>In</span></a>
   <span id="fileName"></span>
+  <button id="undo" class="ghost" hidden disabled>Undo</button>
   <button id="newVideo" class="ghost" hidden>Change video</button>
   <button id="export" class="primary" hidden>Export video</button>
 </header>
@@ -51,26 +52,45 @@
 
   <aside>
     <div class="tabs" role="tablist">
-      <button role="tab" data-tab="effects" aria-selected="true" aria-controls="tab-effects">Effects</button>
+      <button role="tab" data-tab="shots" aria-selected="true" aria-controls="tab-shots">Camera</button>
       <button role="tab" data-tab="captions" aria-selected="false" aria-controls="tab-captions">Captions</button>
       <button role="tab" data-tab="important" aria-selected="false" aria-controls="tab-important">Important text</button>
     </div>
-    <div id="tab-effects" class="panel" role="tabpanel">
-      <label class="row"><span>Zoom in and out</span><input type="checkbox" class="switch" data-s="zoom"></label>
-      <label class="row"><span>Pan left and right</span><input type="checkbox" class="switch" data-s="pan"></label>
-      <label class="row"><span>Camera strength</span><input type="range" min="0.05" max="0.4" step="0.01" data-s="strength"></label>
-      <label class="row"><span>Captions</span><input type="checkbox" class="switch" data-s="captions"></label>
-      <label class="row"><span>Highlight the spoken word</span><input type="checkbox" class="switch" data-s="highlight"></label>
-      <label class="row"><span>Caption size</span><input type="range" min="0.6" max="1.6" step="0.05" data-s="captionSize"></label>
-      <label class="row"><span>Important text</span><input type="checkbox" class="switch" data-s="important"></label>
+    <div id="tab-shots" class="panel" role="tabpanel">
+        <label class="row"><span>Camera moves</span><input type="checkbox" class="switch" data-s="camera"></label>
+        <label class="row"><span>Pattern for all</span><select data-s="pattern"><option value="both">Zoom and pan</option><option value="zoom">Zoom only</option><option value="pan">Pan only</option></select></label>
+        <label class="row"><span>Strength for all</span><input type="range" min="0.05" max="0.8" step="0.01" data-s="strength"></label>
+      <button id="add-shots" class="ghost add">New move at current time</button>
+      <div id="list-shots" class="list"></div>
     </div>
     <div id="tab-captions" class="panel" role="tabpanel" hidden>
-      <p class="hint">Fix any wrong word here. Clear a line to hide it.</p>
-      <div id="captionList" class="list"></div>
+        <label class="row"><span>Captions</span><input type="checkbox" class="switch" data-s="captions"></label>
+      <details class="style"><summary>Caption style</summary>
+        <label class="row"><span>Font</span><select data-font data-s="captionFont"></select></label>
+        <label class="row"><span>Size</span><input type="range" min="0.5" max="2" step="0.05" data-s="captionSize"></label>
+        <label class="row"><span>Height on screen</span><input type="range" min="0.05" max="0.95" step="0.01" data-s="captionY"></label>
+        <label class="row"><span>Words at a time</span><input type="range" min="1" max="10" step="1" data-s="captionWords"></label>
+        <label class="row"><span>Text colour</span><input type="color" data-s="captionColor"></label>
+        <label class="row"><span>Highlight the spoken word</span><input type="checkbox" class="switch" data-s="highlight"></label>
+        <label class="row"><span>Highlight colour</span><input type="color" data-s="highlightColor"></label>
+        <label class="row"><span>Background</span><select data-s="captionBack"><option value="outline">Black outline</option><option value="box">Dark box</option><option value="none">None</option></select></label>
+        <label class="row"><span>ALL CAPITALS</span><input type="checkbox" class="switch" data-s="captionCaps"></label>
+      </details>
+      <button id="add-captions" class="ghost add">Add caption at current time</button>
+      <div id="list-captions" class="list"></div>
     </div>
     <div id="tab-important" class="panel" role="tabpanel" hidden>
-      <button id="addImportant" class="ghost">Add text at current time</button>
-      <div id="importantList" class="list"></div>
+        <label class="row"><span>Important text</span><input type="checkbox" class="switch" data-s="important"></label>
+      <details class="style"><summary>Important text style</summary>
+        <label class="row"><span>Font</span><select data-font data-s="importantFont"></select></label>
+        <label class="row"><span>Size</span><input type="range" min="0.4" max="2" step="0.05" data-s="importantSize"></label>
+        <label class="row"><span>Height on screen</span><input type="range" min="0.05" max="0.95" step="0.01" data-s="importantY"></label>
+        <label class="row"><span>Text colour</span><input type="color" data-s="importantColor"></label>
+        <label class="row"><span>Box colour</span><input type="color" data-s="importantBack"></label>
+        <label class="row"><span>ALL CAPITALS</span><input type="checkbox" class="switch" data-s="importantCaps"></label>
+      </details>
+      <button id="add-important" class="ghost add">Add text at current time</button>
+      <div id="list-important" class="list"></div>
     </div>
   </aside>
 </main>

@@ -91,13 +91,30 @@ export function buildShots(words, duration, min = 4, max = 9) {
   return bounds.slice(1).map((end, i) => ({ start: bounds[i], end }));
 }
 
-// Camera poses at each shot boundary: z is zoom amount (0-1), x is pan (-1 left, 1 right).
-// Every shot starts where the last one ended, so the picture never jumps.
-const PATHS = {
-  both: [[0, 0], [1, 0], [1, 1], [0, 0], [1, 0], [1, -1]],
-  zoom: [[0, 0], [1, 0]],
-  pan: [[0.6, 0], [0.6, 1], [0.6, 0], [0.6, -1]],
+// Camera moves the user can pick for each shot, and the automatic patterns.
+export const MOVES = { in: 'Zoom in', out: 'Zoom out', left: 'Pan left', right: 'Pan right', still: 'No movement' };
+export const PATTERNS = {
+  both: ['in', 'right', 'out', 'in', 'left', 'out'],
+  zoom: ['in', 'out'],
+  pan: ['right', 'left'],
 };
+export const applyPattern = (shots, name) =>
+  shots.forEach((s, i) => { s.move = PATTERNS[name][i % PATTERNS[name].length]; });
+
+// Work out where each shot starts and ends: k is extra zoom, x is pan (-1 left, 1 right).
+// A shot carries on from the one before it, unless its own move would then not be visible.
+export function planCamera(shots, strength) {
+  let prev = { k: 0, x: 0 };
+  for (const s of shots) {
+    const k = s.strength ?? strength, zoomed = prev.k > 0.02;
+    if (s.move === 'in') { s.from = zoomed ? { k: 0, x: 0 } : prev; s.to = { k, x: 0 }; }
+    else if (s.move === 'out') { s.from = zoomed ? prev : { k, x: 0 }; s.to = { k: 0, x: 0 }; }
+    else if (s.move === 'left') { s.from = zoomed && prev.x > -0.5 ? prev : { k, x: 1 }; s.to = { k, x: -1 }; }
+    else if (s.move === 'right') { s.from = zoomed && prev.x < 0.5 ? prev : { k, x: -1 }; s.to = { k, x: 1 }; }
+    else { s.from = s.to = { k: 0, x: 0 }; }
+    prev = s.to;
+  }
+}
 
 const indexAt = (list, t) => {
   let lo = 0, hi = list.length - 1, r = -1;
@@ -113,14 +130,31 @@ export const itemAt = (list, t) => {
   return item && t < item.end ? item : null;
 };
 
-export function cameraAt(shots, t, { zoom, pan, strength }) {
-  if ((!zoom && !pan) || !shots.length) return { scale: 1, x: 0 };
-  const path = PATHS[zoom && pan ? 'both' : zoom ? 'zoom' : 'pan'];
-  const i = Math.max(0, indexAt(shots, t)), s = shots[i];
+export function cameraAt(shots, t) {
+  const s = shots[Math.max(0, indexAt(shots, t))];
+  if (!s) return { scale: 1, x: 0 };
   const p = Math.min(1, Math.max(0, (t - s.start) / Math.max(0.01, s.end - s.start)));
   const e = p * p * (3 - 2 * p);
-  const a = path[i % path.length], b = path[(i + 1) % path.length];
-  return { scale: 1 + strength * (a[0] + (b[0] - a[0]) * e), x: a[1] + (b[1] - a[1]) * e };
+  return { scale: 1 + s.from.k + (s.to.k - s.from.k) * e, x: s.from.x + (s.to.x - s.from.x) * e };
+}
+
+// "1:05.5", "65.5" or "1:02:03" to seconds; null when it is not a time.
+export function parseTime(text) {
+  const parts = text.trim().split(':');
+  if (parts.length > 3 || !parts.every(p => /^\d+(\.\d*)?$/.test(p))) return null;
+  return parts.reduce((total, p) => total * 60 + +p, 0);
+}
+export const fmtExact = t => {
+  const tenths = Math.round(t * 10);
+  return `${fmtTime(Math.floor(tenths / 10))}.${tenths % 10}`;
+};
+
+// Move a caption in time, keeping its words spread the same way.
+export function setCaptionTime(cap, start, end) {
+  const k = (end - start) / (cap.end - cap.start), from = cap.start;
+  for (const w of cap.words) { w.start = start + (w.start - from) * k; w.end = start + (w.end - from) * k; }
+  cap.start = start;
+  cap.end = end;
 }
 
 const STOP = new Set(`a about above across after against almost along among below between near toward towards without after again all also always am an and any are aren't around as at back be because been before being
